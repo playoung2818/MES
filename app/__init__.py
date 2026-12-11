@@ -8,6 +8,9 @@ def create_app():
     load_dotenv()
     app = Flask(__name__, instance_relative_config=True)
     app.config["SECRET_KEY"] = os.getenv("SECRET_KEY", "dev-change-me")
+    # Own cookie name: browsers share cookies across ports, so the default "session"
+    # cookie clashed with the other Flask apps on this host (MRP :5002, Receiving :5000).
+    app.config["SESSION_COOKIE_NAME"] = "nta_mes_session"
     app.config["SQLALCHEMY_DATABASE_URI"] = os.getenv("DATABASE_DSN")
     app.config["SQLALCHEMY_TRACK_MODIFICATIONS"] = False
     db.init_app(app)
