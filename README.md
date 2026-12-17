@@ -175,6 +175,34 @@ picked by definition; it does not separately confirm physical warehouse picking.
 The full-database backup below includes `sales_order_workflow`, `wo_details`,
 production schedules, and all other objects/data in the configured database.
 
+## WorkOrder Tracker API
+
+Read-only JSON feed for the WorkOrder Tracker (`192.168.61.252:5000`), so the tracker's
+**Create New WorkOrder** form no longer needs manual entry. One tracker entry per saved WO.
+Code: `app/tracker_api.py`. No writes, no new tables.
+
+Set `TRACKER_API_KEY=<long random string>` in `.env` and restart. Without it the API returns 503.
+Every request must send `X-API-Key: <key>`. Call it server-side from the tracker, not from browser JS.
+
+| Endpoint | Purpose |
+|---|---|
+| `GET /api/tracker/workorders/<Document #>` | One WO, e.g. `WO-2612-0065` |
+| `GET /api/tracker/workorders?since=<ISO>&sales_order=<SO>&limit=<1-500>` | List, newest `updated_at` first; `since` is for incremental polling (revisions re-appear) |
+
+Field mapping (WorkOrder# = MES Document #): `lead_time` (ISO) / `lead_time_display` (mm/dd/yyyy)
+from the SO ship date (7/4 and 12/31 placeholders → null); `product_model` and `chassis_serial_number`
+from Nuvo/Nuvis/POC/NRU/SEMIL/CSM/FLYC lines; `cpu`, `memory` (`16GBX2`), `gpu` (`RTX5070TiX1`),
+`disk` (`NVME1TBX1 SSD256GBX1`), `installation_os_name`; booleans `including_wifi/can/4g5g`,
+`os_activation`, `os_preinstalled`, `disk_preinstalled`, `*_installation` (true = install needed;
+false when absent or pre-installed via `NA` serial / "pre-installed" note); `tags` (`GPU-RTX4080|SSD256GB|WIFI`).
+Memory/GPU/disk counts are per unit (line qty ÷ system units). Operator Name and Pack & Go stay manual.
+`unclassified_items`, `warnings` and the raw `items` are included for review. MES does not
+record which component went into which chassis, so multi-unit WOs share one configuration.
+
+```bash
+curl -H "X-API-Key: $TRACKER_API_KEY" http://192.168.60.215:5001/api/tracker/workorders/WO-2612-0065
+```
+
 ## Copy into the Word template
 
 Preview and saved WO detail pages provide two separate rich-text copy areas,

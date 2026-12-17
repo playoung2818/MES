@@ -19,6 +19,8 @@ from .planning_routes import register_routes
 register_routes(bp)
 from .wo_inventory_api import register_wo_inventory_api
 register_wo_inventory_api(bp)
+from .tracker_api import register_tracker_api
+register_tracker_api(bp)
 from .wo_shipments import register_shipment_routes, shipment_context
 register_shipment_routes(bp)
 
