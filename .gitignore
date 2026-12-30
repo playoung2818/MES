@@ -24,3 +24,6 @@ venv/
 # Env backups (may contain secrets)
 .env.*
 !.env.example
+
+# Local SQLite database
+instance/*.db
