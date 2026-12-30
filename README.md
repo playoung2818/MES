@@ -191,7 +191,7 @@ Every request must send `X-API-Key: <key>`. Call it server-side from the tracker
 
 Field mapping (WorkOrder# = MES Document #): `lead_time` (ISO) / `lead_time_display` (mm/dd/yyyy)
 from the SO ship date (7/4 and 12/31 placeholders → null); `product_model` and `chassis_serial_number`
-from Nuvo/Nuvis/POC/NRU/SEMIL/CSM/FLYC lines; `cpu`, `memory` (`16GBX2`), `gpu` (`RTX5070TiX1`),
+from Nuvo/Nuvis/POC/NRU/SEMIL/CSM/FLYC lines; `cpu` (Intel parts and every `Jetson-*` module), `memory` (`16GBX2`), `gpu` (`RTX5070TiX1`),
 `disk` (`NVME1TBX1 SSD256GBX1`), `installation_os_name`; booleans `including_wifi/can/4g5g`,
 `os_activation`, `os_preinstalled`, `disk_preinstalled`, `*_installation` (true = install needed;
 false when absent or pre-installed via `NA` serial / "pre-installed" note); `tags` (`GPU-RTX4080|SSD256GB|WIFI`).
@@ -202,6 +202,29 @@ record which component went into which chassis, so multi-unit WOs share one conf
 ```bash
 curl -H "X-API-Key: $TRACKER_API_KEY" http://192.168.60.215:5001/api/tracker/workorders/WO-2612-0065
 ```
+
+### Push to Tracker
+
+The saved WO page has a **Push to Tracker** button. It opens a form that is filled in from the
+feed above. Every field can be edited, and the form adds the entries MES has no data for:
+Operator, SIM card and Pack & Go. The tracker's WorkOrder # is the NTA Order ID (SO#), not the
+MES Document #, so all releases of one SO share it. Customer and Lead time (the SO ship date,
+placeholders included) are copied from the WO. Product model is the WO's first part number, and
+the chassis serials are that line's serials. DOC items use the tracker's own format
+(as when a Word WO is uploaded there): one `PNxQTY` per picking-table row, separated by `|`,
+ending with `|End of Part` (added once, even if the user edits the field), e.g.
+`PB-9250J-SAx1|PA-480W-DINx1|Cbl-PC-OW3-180CM1x1|End of Part`. The tracker's packing
+calculator reads this list back. Pushing sends `POST /api/v1/workorders` to the tracker.
+The tracker creates one work order per chassis serial. If any check fails, it creates nothing
+and the form shows each error beside its field. Code: `app/tracker_push.py`.
+
+- Set `TRACKER_URL` in `.env` if the tracker is not at `http://192.168.61.252:5000`.
+- Set `TRACKER_EMAIL` and `TRACKER_PASSWORD` in `.env` and restart. Every push then uses that
+  account, and the new work orders are recorded as created by it. The form has no login fields;
+  if either key is empty, the Push button is disabled.
+- MES does not record that a WO was pushed. The tracker refuses a WO# + CSN# that already
+  exists, so a second push fails safely and does not create duplicates.
+- Basic auth sends the password in plain text. Use it only on the internal network or over HTTPS.
 
 ## Copy into the Word template
 

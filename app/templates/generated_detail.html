@@ -29,5 +29,6 @@
 <div class="card-lite">
   <div class="compact-card-header"><span>Saved work order{% if order.is_manual %} · Manual entry{% endif %}</span><span class="data-note">{{ lines|length }} item lines</span></div>
   {% include 'word_export.html' %}
+  <div class="workspace-header-actions p-3 no-print"><a class="btn btn-success" href="{{ url_for('main.push_to_tracker', wo_id=order.id) }}">Push to Tracker</a></div>
 </div>
 {% endblock %}

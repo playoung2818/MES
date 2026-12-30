@@ -17,3 +17,10 @@ venv/
 
 # Database migration backups (contain historical serial and customer data)
 data/backups/
+# Virtual environments (all variants)
+.venv*/
+venv/
+
+# Env backups (may contain secrets)
+.env.*
+!.env.example

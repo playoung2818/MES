@@ -1,0 +1,69 @@
+{% extends 'base.html' %}
+{% block title %}Push {{ order.document_number }} to Tracker | NEOUSYS MES{% endblock %}
+{% macro err(name) %}{% for m in errors.get(name, []) %}<div class="invalid-feedback d-block">{{ m }}</div>{% endfor %}{% endmacro %}
+{% macro text(name, maxlength=None, placeholder='', type='text', required=False) %}
+<div class="metric"><label class="label" for="f-{{ name }}">{{ labels[name] }}{% if required %} *{% endif %}</label>
+  <input id="f-{{ name }}" type="{{ type }}" class="form-control{% if errors.get(name) %} is-invalid{% endif %}" name="{{ name }}" value="{{ v[name] }}"{% if maxlength %} maxlength="{{ maxlength }}"{% endif %} placeholder="{{ placeholder }}"{% if required %} required{% endif %}>
+  {{ err(name) }}</div>
+{% endmacro %}
+{% macro check(name) %}
+<div class="form-check form-check-inline"><input class="form-check-input" type="checkbox" id="f-{{ name }}" name="{{ name }}"{% if v[name] %} checked{% endif %}><label class="form-check-label" for="f-{{ name }}">{{ labels[name] }}</label>{{ err(name) }}</div>
+{% endmacro %}
+{% block content %}
+<div class="workspace-breadcrumb"><a href="{{ url_for('main.generated_orders') }}">Work orders</a><span>/</span><a href="{{ url_for('main.generated_detail', wo_id=order.id) }}">{{ order.document_number or order.sales_order }}</a><span>/</span><span>Push to Tracker</span></div>
+<header class="workspace-header">
+  <div><h1 class="workspace-title">Push <span class="document-number-highlight">{{ order.document_number }}</span> to WorkOrder Tracker</h1>
+  <p class="workspace-description">Filled in from this WO. Check and edit, then push. The tracker creates one work order per chassis serial. If any check fails, nothing is created.</p></div>
+  <div class="workspace-header-actions"><a class="btn btn-outline-secondary" href="{{ url_for('main.generated_detail', wo_id=order.id) }}">Back to WO</a></div>
+</header>
+{% if entry.warnings or entry.unclassified_items %}
+<div class="alert alert-warning"><strong>Check before pushing:</strong><ul class="mb-0">
+  {% for w in entry.warnings %}<li>{{ w }}</li>{% endfor %}
+  {% if entry.unclassified_items %}<li>Not mapped to a tracker field: {{ entry.unclassified_items|join(', ') }}</li>{% endif %}
+</ul></div>
+{% endif %}
+{% if other_errors %}<div class="alert alert-danger"><ul class="mb-0">{% for k, ms in other_errors.items() %}{% for m in ms %}<li><code>{{ k }}</code>: {{ m }}</li>{% endfor %}{% endfor %}</ul></div>{% endif %}
+<form method="post" autocomplete="off">
+<input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+<div class="card-lite mb-3">
+  <div class="compact-card-header"><span>Work order</span></div>
+  <div class="metric-grid">
+    {{ text('wo', required=True) }}
+    {{ text('customers', required=True) }}
+    <div class="metric" data-pn-picker data-models-url="{{ url_for('main.tracker_models') }}"><label class="label" for="f-pn">{{ labels['pn'] }} *</label>
+      <input id="f-pn" type="text" class="form-control{% if errors.get('pn') %} is-invalid{% endif %}" name="pn" value="{{ v['pn'] }}" list="pn-models" required aria-describedby="pn-hint">
+      <datalist id="pn-models"></datalist>
+      <div id="pn-hint" class="data-note mt-1" role="status" aria-live="polite">Loading tracker models…</div>
+      <div class="pn-suggestions mt-1" hidden></div>
+      {{ err('pn') }}</div>
+    {{ text('ldtime', type='date') }}
+    {{ text('operator', placeholder='Leave blank to keep unassigned') }}
+  </div>
+  <div class="metric"><label class="label" for="f-csn">{{ labels['csn'] }} * <span class="data-note">(one per line, {{ v.csn.splitlines()|select|list|length }} now)</span></label>
+    <textarea id="f-csn" class="form-control font-monospace{% if errors.get('csn') %} is-invalid{% endif %}" name="csn" rows="4" required>{{ v.csn }}</textarea>{{ err('csn') }}</div>
+</div>
+<div class="card-lite mb-3">
+  <div class="compact-card-header"><span>Configuration</span></div>
+  <div class="metric-grid">
+    {{ text('cputype', placeholder='i9-12900E') }}
+    {{ text('memorysize', placeholder='16GBx2') }}
+    {{ text('gpu', placeholder='RTX4080x2') }}
+    {{ text('disksize', placeholder='SSD256GBx1 NVME1TBx1') }}
+    {{ text('osinstall', maxlength=40) }}
+    {{ text('doc_items', maxlength=512) }}
+  </div>
+</div>
+<div class="card-lite mb-3">
+  <div class="compact-card-header"><span>Check during inspection</span></div>
+  <div class="p-3">{% for name in check_fields %}{{ check(name) }}{% endfor %}</div>
+  <div class="compact-card-header"><span>Installed by us <span class="data-note">(unchecked = preinstalled)</span></span></div>
+  <div class="p-3">{% for name in install_fields %}{{ check(name) }}{% endfor %}</div>
+  <div class="compact-card-header"><span>Other</span></div>
+  <div class="p-3">{{ check('packgo') }}<span class="data-note">Pack &amp; Go also skips the product-list check for the PN.</span></div>
+</div>
+{% if not login_configured %}<div class="alert alert-danger">Push is disabled: set <code>TRACKER_EMAIL</code> and <code>TRACKER_PASSWORD</code> in <code>.env</code>, then restart MES.</div>{% endif %}
+<div class="data-toolbar entry-actions"><span class="data-note">Pushing the same WO# + serial again is refused by the tracker, so a retry cannot create duplicates.</span>
+  <div><button class="btn btn-primary" type="submit"{% if not login_configured %} disabled{% endif %}>Push to Tracker</button></div></div>
+</form>
+<script src="{{ url_for('static', filename='tracker-pn.js') }}" defer></script>
+{% endblock %}

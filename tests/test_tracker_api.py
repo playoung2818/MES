@@ -15,6 +15,7 @@ def line(n, item, qty, serials, notes=''):
 class ClassifierTests(unittest.TestCase):
     def test_categories(self):
         cases = {'POC-715': 'system', 'Nuvo-9160GC-PoE': 'system', 'i9-14900': 'cpu', 'Core Ultra 7 265': 'cpu',
+                 'Jetson-AGX64GB-OrinX1': 'cpu', 'jetson-orin-nx-16gb': 'cpu',
                  'DDR5-16GB-56-SM': 'memory', 'GC-RTX5070Ti-OC-MSI': 'gpu', 'SSD-1TB-TLC-SS-EVO': 'disk',
                  'M.280-SSD-256GB-P44-T5WT-TD2-a': 'disk', 'Win11Pro-ENG64': 'os', 'MezIO-V20': 'mezio',
                  'M.230-BTWIFI-AX210': 'wifi', 'mPCIe-CAN-IPEH-4047': 'can', 'M.2-LTE-7455': 'cellular',

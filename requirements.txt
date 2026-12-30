@@ -9,3 +9,4 @@ psycopg2-binary==2.9.9
 Werkzeug==3.0.3
 gspread==6.1.2
 google-auth==2.32.0
+psycopg[binary]==3.2.10

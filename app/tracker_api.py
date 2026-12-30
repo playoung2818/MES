@@ -33,7 +33,7 @@ def classify(name):
     low = n.casefold()
     if low.startswith(SYSTEM_PREFIXES):
         return 'system'
-    if re.match(r'(i[3579]-\d{4}|core ultra \d|e-\d{4}|xeon)', low):
+    if re.match(r'(i[3579]-\d{4}|core ultra \d|e-\d{4}|xeon|jetson)', low):  # Jetson modules count as the CPU
         return 'cpu'
     if re.match(r'ddr\d-\d+gb', low):
         return 'memory'
