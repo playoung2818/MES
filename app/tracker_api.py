@@ -33,7 +33,8 @@ def classify(name):
     low = n.casefold()
     if low.startswith(SYSTEM_PREFIXES):
         return 'system'
-    if re.match(r'(i[3579]-\d{4}|core ultra \d|e-\d{4}|xeon|jetson)', low):  # Jetson modules count as the CPU
+    # Jetson modules count as the CPU, also when stocked as a GC- part (GC-Jetson-NX16G-Orin-Nvidia).
+    if re.match(r'(i[3579]-\d{4}|core ultra \d|e-\d{4}|xeon|(gc-)?jetson)', low):
         return 'cpu'
     if re.match(r'ddr\d-\d+gb', low):
         return 'memory'
@@ -61,6 +62,14 @@ def gpu_label(name):
     while len(parts) > 1 and (parts[-1].casefold() in GPU_VENDORS or parts[-1].isdigit()):
         parts.pop()
     return '-'.join(parts) or _norm(name)
+
+
+def cpu_label(name):
+    """CPU name for the tracker; Jetson GC- parts drop the GC- prefix and vendor suffix."""
+    n = _norm(name)
+    if not n.casefold().startswith('gc-'):
+        return n
+    return re.sub(r'-nvidia$', '', n[3:], flags=re.I)  # keeps e.g. -INDUSTRIAL (a different module)
 
 
 def disk_label(name):
@@ -167,7 +176,7 @@ def tracker_entry(order, approval=None):
         unit_quantity=units,
         chassis_serial_numbers=chassis,
         chassis_serial_number=', '.join(chassis) or None,
-        cpu=', '.join(dict.fromkeys(_norm(i['item']) for i in cpus)) or None,
+        cpu=', '.join(dict.fromkeys(cpu_label(i['item']) for i in cpus)) or None,
         memory=joined('memory', memory_label),
         gpu=gpu,
         disk=disk,

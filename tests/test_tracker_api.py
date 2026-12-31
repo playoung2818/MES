@@ -5,7 +5,7 @@ from unittest.mock import patch
 from flask import Flask
 from app.models import db, SalesOrder, ApprovedSO
 from app.routes import bp
-from app.tracker_api import classify, disk_label, gpu_label, memory_label
+from app.tracker_api import classify, cpu_label, disk_label, gpu_label, memory_label
 
 
 def line(n, item, qty, serials, notes=''):
@@ -16,6 +16,7 @@ class ClassifierTests(unittest.TestCase):
     def test_categories(self):
         cases = {'POC-715': 'system', 'Nuvo-9160GC-PoE': 'system', 'i9-14900': 'cpu', 'Core Ultra 7 265': 'cpu',
                  'Jetson-AGX64GB-OrinX1': 'cpu', 'jetson-orin-nx-16gb': 'cpu',
+                 'GC-Jetson-NX16G-Orin-Nvidia': 'cpu', 'GC-JETSON-AGX64GB-ORIN-INDUSTRIAL-NVIDIA': 'cpu',
                  'DDR5-16GB-56-SM': 'memory', 'GC-RTX5070Ti-OC-MSI': 'gpu', 'SSD-1TB-TLC-SS-EVO': 'disk',
                  'M.280-SSD-256GB-P44-T5WT-TD2-a': 'disk', 'Win11Pro-ENG64': 'os', 'MezIO-V20': 'mezio',
                  'M.230-BTWIFI-AX210': 'wifi', 'mPCIe-CAN-IPEH-4047': 'can', 'M.2-LTE-7455': 'cellular',
@@ -27,6 +28,9 @@ class ClassifierTests(unittest.TestCase):
     def test_labels(self):
         self.assertEqual(gpu_label('GC-RTX5070Ti-OC-MSI'), 'RTX5070Ti')
         self.assertEqual(gpu_label('GC-L4-Nvidia-601'), 'L4')
+        self.assertEqual(cpu_label('GC-Jetson-NX16G-Orin-Nvidia'), 'Jetson-NX16G-Orin')
+        self.assertEqual(cpu_label('GC-JETSON-AGX64GB-ORIN-INDUSTRIAL-NVIDIA'), 'JETSON-AGX64GB-ORIN-INDUSTRIAL')
+        self.assertEqual(cpu_label('i7-12700E'), 'i7-12700E')
         self.assertEqual(disk_label('M.280-SSD-256GB-P44-T5WT-TD2-a'), 'NVME256GB')
         self.assertEqual(disk_label('M.280-SSD-128G-SATA-TLC5WT-TD'), 'SSD128GB')
         self.assertEqual(disk_label('HDD-4TB-54-SE'), 'HDD4TB')

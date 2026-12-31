@@ -16,6 +16,7 @@ from flask import abort, current_app, flash, redirect, render_template, request,
 from .models import db, SalesOrder, ApprovedSO
 from .tracker_api import tracker_entry
 from .tracker_models import register_tracker_models
+from .tracker_history import register_customized_check
 
 TEXT_FIELDS = ('wo', 'customers', 'pn', 'cputype', 'memorysize', 'gpu', 'disksize',
                'osinstall', 'doc_items', 'ldtime', 'operator')
@@ -169,6 +170,7 @@ def _csrf_token():
 
 def register_tracker_push(bp):
     register_tracker_models(bp, env_login)
+    register_customized_check(bp, env_login)
 
     @bp.route('/generated/wo/<wo_id>/tracker', methods=['GET', 'POST'])
     def push_to_tracker(wo_id):

@@ -27,3 +27,6 @@ venv/
 
 # Local SQLite database
 instance/*.db
+
+# Tracker history cache (customer names)
+instance/tracker_history.json

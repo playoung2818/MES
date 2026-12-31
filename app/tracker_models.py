@@ -70,25 +70,34 @@ def merge(names, customized):
     return models
 
 
-def fetch_models(email, password, timeout=8):
-    """Log in to the tracker web UI and return the merged model list."""
+def tracker_session(email, password, timeout=8):
+    """Log in to the tracker web UI. Returns ``get(path, timeout=None) -> (final url, html)``
+    that reuses the login cookie."""
     opener = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(http.cookiejar.CookieJar()))
     base = base_url()
 
-    def get(path):
+    def get(path, timeout=timeout):
         with opener.open(base + path, timeout=timeout) as response:
-            return response.geturl(), response.read().decode('utf-8', 'replace')
+            url, page = response.geturl(), response.read().decode('utf-8', 'replace')
+        if urllib.parse.urlparse(url).path.rstrip('/') == '/login':
+            raise TrackerLoginError('The tracker did not keep the login session.')
+        return url, page
 
-    _, login_page = get('/login')
+    with opener.open(base + '/login', timeout=timeout) as response:
+        login_page = response.read().decode('utf-8', 'replace')
     token = re.search(r'name="csrf_token"[^>]*value="([^"]*)"', login_page)
     data = urllib.parse.urlencode({'csrf_token': token.group(1) if token else '', 'email': email,
                                    'password': password, 'submit': 'LogIn'}).encode('utf-8')
     with opener.open(urllib.request.Request(base + '/login', data=data, method='POST'), timeout=timeout) as response:
         if urllib.parse.urlparse(response.geturl()).path.rstrip('/') == '/login':
             raise TrackerLoginError('The tracker refused the login in TRACKER_EMAIL / TRACKER_PASSWORD.')
-    url, register_page = get('/register/workorder')
-    if urllib.parse.urlparse(url).path.rstrip('/') == '/login':
-        raise TrackerLoginError('The tracker did not keep the login session.')
+    return get
+
+
+def fetch_models(email, password, timeout=8):
+    """Log in to the tracker web UI and return the merged model list."""
+    get = tracker_session(email, password, timeout)
+    _, register_page = get('/register/workorder')
     _, customized_page = get('/customized')
     return merge(parse_datalist(register_page), parse_customized(customized_page))
 

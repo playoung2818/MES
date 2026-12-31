@@ -22,6 +22,9 @@
   {% if entry.unclassified_items %}<li>Not mapped to a tracker field: {{ entry.unclassified_items|join(', ') }}</li>{% endif %}
 </ul></div>
 {% endif %}
+<div id="customized-check" class="mb-3" data-url="{{ url_for('main.tracker_customized_check', wo_id=order.id) }}" aria-live="polite">
+  <div class="data-note">Checking tracker history for a customized model and SOP…</div>
+</div>
 {% if other_errors %}<div class="alert alert-danger"><ul class="mb-0">{% for k, ms in other_errors.items() %}{% for m in ms %}<li><code>{{ k }}</code>: {{ m }}</li>{% endfor %}{% endfor %}</ul></div>{% endif %}
 <form method="post" autocomplete="off">
 <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
